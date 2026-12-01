@@ -201,9 +201,9 @@ class TurkishTextNormalizer {
 
     text = turkishLowercase(text);
 
-    // 12. Modelin sözlüğünde bulunmayan veya sürekli yanlış seslendirdiği
-    //     kelimeler için okunuş karşılıkları.
-    text = _applyPronunciationLexicon(text);
+    // 12. Yalnızca yazımı Türkçe alfabeye sığmayan yabancı özel adları
+    //     Türkçe sesletime çevir. Kelimeler eşanlamlılarıyla değiştirilmez.
+    text = _applyForeignNamePhonetics(text);
 
     // 13. Aynı kelimenin üç ve daha fazla tekrarını birleştir. Model
     //     tekrarlanan kelimelerde döngüye girebiliyor.
@@ -496,33 +496,21 @@ class TurkishTextNormalizer {
     );
   }
 
-  /// Modelin sözlüğünde bulunmayan veya sürekli yanlış seslendirdiği
-  /// kelimeler için doğrulanmış okunuş karşılıkları.
+  /// Yabancı özel adların Türkçe sesletimi.
   ///
-  /// Pocket TTS'in Türkçe SentencePiece sözlüğü 4.000 parçalıdır; "zür",
-  /// "kron" gibi heceler sözlükte yoktur. Bu kelimelerde model hece uydurur
-  /// (ör. "senkronizasyon" -> "senkronize aksiyon", "sonuçlanabilecek" ->
-  /// "sonuçlarına bilecek"). Karşılıklar anlamı koruyan Türkçe eşdeğerlerdir;
-  /// kullanıcının orijinal metni hiçbir zaman değiştirilmez.
-  static const Map<String, String> _wordLexicon = {
+  /// Burada yalnızca **yazım → sesletim** eşlemesi yapılır; hiçbir kelime
+  /// eşanlamlısıyla değiştirilmez ve cümlenin geri kalanı aynen korunur.
+  /// "Québec" yazımı Türkçe alfabede bulunmayan "é" ve "q" harflerini
+  /// içerdiği için doğrudan modele verilemez; Türkçede yerleşik okunuşu olan
+  /// "Kebek" yazılır.
+  static const Map<String, String> _foreignNamePhonetics = {
     'québec': 'kebek',
     'quebec': 'kebek',
-    'senkronizasyon': 'eşgüdüm',
-    'senkronizasyonu': 'eşgüdümü',
-    'senkronizasyonun': 'eşgüdümün',
   };
 
-  static const Map<String, String> _phraseLexicon = {
-    'sonuçlanabilecek miydi': 'sonuçlanır mıydı',
-    'sonuçlanabilecek mi': 'sonuçlanır mı',
-  };
-
-  String _applyPronunciationLexicon(String text) {
+  String _applyForeignNamePhonetics(String text) {
     var result = text;
-    for (final entry in _phraseLexicon.entries) {
-      result = result.replaceAll(entry.key, entry.value);
-    }
-    for (final entry in _wordLexicon.entries) {
+    for (final entry in _foreignNamePhonetics.entries) {
       result = result.replaceAll(
         RegExp(
           '(?<!\\p{L})${RegExp.escape(entry.key)}(?!\\p{L})',

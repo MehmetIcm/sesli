@@ -897,9 +897,11 @@ Kullanıcı uzun bir stres metninde anlaşılmayan, yutulmuş kelimeler bildirdi
 
 - Model: `assets/models/pocket_tts_tr` (Pocket TTS, 24 kHz).
 - Referans: `female_1.wav`, `num_steps=8`, `temperature=0.45`.
-- Nesnel kontrol: Vosk `vosk-model-small-tr-0.3` ile kelime bazlı ASR ve
+- Nesnel kontrol: kelime bazlı ASR (Vosk small ve faster-whisper medium) ve
   UTMOS22. UTMOS tek başına yeterli değil (±0,1–0,3 tohum gürültüsü);
-  karar ASR'de kelime kaybı olup olmamasına göre verildi.
+  karar ASR'de kelime kaybı olup olmamasına göre verildi. Vosk small'ın
+  4.000 kelimelik sözlüğü teknik terimlerde yanıltıcıdır; şüpheli durumlarda
+  faster-whisper medium tam cümle bağlamında doğrulanır.
 
 ### 9.2 Para birimi
 
@@ -921,30 +923,49 @@ tetikleniyordu. Yeni sınır 200; uzun cümle önce virgül, noktalı virgül, i
 nokta ve tireden bölünüyor. Stres metni artık 166 / 102 / 168 karakterlik
 üç doğal parça.
 
-### 9.4 Sözlük boşluğu
+### 9.4 Sözlük boşluğu ve ASR yanılgısı
 
 Pocket TTS Türkçe SentencePiece sözlüğü 4.000 parçalıdır ve `zür`, `kron`
-gibi heceleri içermez. Denenen ve düzeltmeyen yöntemler:
+gibi heceleri içermez; `tokenizer.model` ile yerel `vocab.json` birebir
+aynıdır. 1.2.1'de bu nedenle eşanlamlı karşılıklar eklendi. Ancak bu karar
+**zayıf ASR'a** dayanıyordu: `vosk-model-small-tr-0.3` sözlüğünde
+`senkronizasyon` ve `sonuçlanabilecek` yoktur; model duyduğu sesi en yakın
+sözlük kelimelerine bölerek “senkronize aksiyon”, “sonuç bilecek” yazar.
+
+Ses yeniden üretilip daha güçlü araçlarla denetlendi:
+
+| Denetim | Sonuç |
+| --- | --- |
+| 10 ms enerji analizi | Kelime içinde ≥30 ms sessizlik yok; çıktı tek kelime |
+| `faster-whisper` medium, tam cümle | “... psikoloji ve **senkronizasyon** üzerine ...” |
+| `faster-whisper` medium, tam cümle | “... mükemmel **sonuçlanabilecek** miydi?” |
+| Vosk small (karşılaştırma) | “senkronize afyon”, “sonuç bilecek” (sözlük sınırı) |
+
+Bu nedenle 1.2.2'de eşanlamlı karşılıklar kaldırıldı ve metin hiç
+değiştirilmiyor. Denenen ve düzeltmeyen yöntemler yine de kayıtlıdır:
 
 | Deneme | Sonuç |
 | --- | --- |
-| Tohum 42–46 | `senkronizasyon` her tohumda “senkronize aksiyon” |
-| Sıcaklık 0,25–0,45 | değişmedi |
-| Adım 8 → 12 | değişmedi |
-| `senkronizasyon` tireleme | “senkronize aksiyon izalasyon” |
-| `sonuçlanabilecek` tireleme/boşluk | “sonuçlarına bilecek” |
+| Tohum 42–46 | Değişmedi |
+| Sıcaklık 0,05–0,45 | Değişmedi |
+| Adım 8 → 16 | Değişmedi |
+| Hız 0,75–0,85 | Değişmedi |
+| Hece ayırma / tireleme (`sen kron izasyon`) | Daha kötü |
+| Alternatif yazım (`senkronisasyon`, `senkronissasyon`) | Değişmedi |
+| Farklı referans ses (female_3, male_1) | Değişmedi |
 
-Bu nedenle anlamı koruyan okunuş karşılıkları eklendi:
+Yalnızca yazımı Türkçe alfabeye sığmayan yabancı özel adlar sesletime
+çevrilir; bu bir kelime değişimi değildir:
 
-| Kelime | Karşılık | Gerekçe |
+| Girdi | Sesletim | Gerekçe |
 | --- | --- | --- |
-| `Québec` | `Kebek` | Türkçe yerleşik okunuş |
-| `senkronizasyon` | `eşgüdüm` | TDK eş anlamlısı; ASR temiz |
-| `sonuçlanabilecek miydi` | `sonuçlanır mıydı` | Yakın anlam; ASR temiz |
+| `Québec` | `Kebek` | `é` ve `q` Türkçe alfabede ve model sözlüğünde yok |
 
 ### 9.5 Kalan sınır
 
-`Zürih'ten` için sözlükte `zür` hecesi yok; `zurih`, `tsürih`, `zürih ten`,
-`zürihden` varyantları “yürekten”, “risk kentten”, “jüri seni”, “sende” gibi
-daha kötü sonuçlar verdi. Kelime olduğu gibi bırakıldı; bu, bilinen ve
-belgelenmiş tek kalan sınır.
+`Zürih'ten` için sözlükte `zür` hecesi yok. Vosk bu kelimeyi “yürekten”e
+benzer duyar; ancak Whisper medium tam cümlede `Zürich'ten` yazıyor, yani
+çıktı anlaşılır. `zurih`, `tsürih`, `zürih ten`, `zürihden` varyantları
+daha kötü sonuç verdiği için kelime olduğu gibi bırakıldı. Kalan gerçek
+sınır modelin 4.000 parçalı sözlüğüdür; kelime değiştirmeden bunun ötesine
+geçmek mümkün değildir.

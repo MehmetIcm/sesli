@@ -234,15 +234,15 @@ void main() {
       }
     });
 
-    test('modelin yanlış seslendirdiği kelimeleri okunuş karşılığıyla verir', () {
+    test('kelimeleri değiştirmez, yalnızca yabancı adı sesletime çevirir', () {
       expect(normalize("Québec'e"), 'kebeke');
       expect(
         normalize('yapay zekâ, nöroloji, psikoloji ve senkronizasyon üzerine'),
-        'yapay zekâ, nöroloji, psikoloji ve eşgüdüm üzerine',
+        'yapay zekâ, nöroloji, psikoloji ve senkronizasyon üzerine',
       );
       expect(
         normalize('mükemmel sonuçlanabilecek miydi?'),
-        'mükemmel sonuçlanır mıydı?',
+        'mükemmel sonuçlanabilecek miydi?',
       );
     });
 
@@ -260,8 +260,8 @@ void main() {
       expect(result, contains('yedi lira, seksen dokuz kuruşluk bütçeyle'));
       expect(result, isNot(contains("'lik")));
       expect(result, contains('kebeke'));
-      expect(result, contains('eşgüdüm üzerine'));
-      expect(result, contains('sonuçlanır mıydı?'));
+      expect(result, contains('senkronizasyon üzerine'));
+      expect(result, contains('sonuçlanabilecek miydi?'));
       expect(RegExp(r'\d').hasMatch(result), isFalse);
     });
 

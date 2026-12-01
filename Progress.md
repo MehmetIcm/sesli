@@ -745,3 +745,46 @@ boşluğu nedeniyle “yürekten”e yakın duyuluyor; alternatif yazımlar
 
 `flutter analyze`: 0 sorun; `flutter test`: 170 test geçiyor. Service worker
 önbelleği `sesli-cache-v15`; sürüm 1.2.1.
+
+## 16. 1.2.2 — Kelime değiştirmeden telaffuz (1 Aralık 2026)
+
+Kullanıcı, 1.2.1'de kelimelerin eşanlamlılarıyla değiştirilmesini reddetti:
+“Kelimeleri değiştirme, daha çok doğru telaffuz edilmesini istiyorum.”
+
+### Bulgu: 1.2.1'in teşhisi yanlıştı
+
+1.2.1'de `senkronizasyon` ve `sonuçlanabilecek` için eşanlamlı karşılık
+eklenmesinin nedeni Vosk `vosk-model-small-tr-0.3` çıktısıydı. Bu modelin
+sözlüğünde iki kelime de yok; duyduğu sesi en yakın sözlük kelimelerine
+bölüyor (“senkronize aksiyon”, “sonuç bilecek”). Kontroller:
+
+- `tokenizer.model` ile `assets/.../vocab.json` birebir aynı (4.000 parça);
+  `kron`, `zür`, `izasyon` gerçekten yok.
+- 10 ms'lik enerji analizinde `senkronizasyon` ve `sonuçlanabilecek`
+  seslerinin **içinde ≥30 ms sessizlik yok**; çıktı iki kelimeye bölünmüyor.
+- `faster-whisper` medium (int8, Türkçe) tam cümle bağlamında kelimeleri
+  doğru yazıyor: “... psikoloji ve senkronizasyon üzerine ...”,
+  “... mükemmel sonuçlanabilecek miydi?”. Tek başına verilen kelimede
+  Whisper da kararsız; bağlam belirleyici.
+
+### Değişiklikler
+
+- `_wordLexicon` / `_phraseLexicon` ve `_applyPronunciationLexicon`
+  kaldırıldı. Yerine yalnızca yabancı özel adların yazım→sesletim eşlemesi
+  (`_foreignNamePhonetics`) kaldı: `Québec` → `Kebek`. Bu bir eşanlamlı
+  değişimi değil; `é` ve `q` Türkçe alfabede ve model sözlüğünde yok.
+- Para birimi, kuruş virgülü, 200 karakter parçalama ve noktalı virgül
+  düzeltmeleri 1.2.1'den aynen korundu.
+- Regresyon testi artık metnin değişmediğini doğruluyor:
+  `senkronizasyon üzerine`, `sonuçlanabilecek miydi?`.
+
+### Doğrulama
+
+Stres metni üç parçada (165 / 109 / 174 karakter) seslendirildi. Whisper
+medium çıktısı: “... nöroloji, psikoloji ve **senkronizasyon** üzerine ...”,
+“... mükemmel **sonuçlanabilecek** miydi?”; `Zürich'ten` de doğru duyuluyor.
+Vosk hâlâ “senkronize afyon”, “sonuç bilecek” yazıyor; bu, Vosk'un sözlük
+sınırıdır, sesin kusuru değildir.
+
+`flutter analyze`: 0 sorun; `flutter test`: 170 test geçiyor. Service worker
+önbelleği `sesli-cache-v16`; sürüm 1.2.2.

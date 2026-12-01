@@ -10,6 +10,40 @@ ve [Anlamsal Sürümleme](https://semver.org/lang/tr/) ilkelerini izler.
 - macOS imzalı DMG paketi (Xcode + CocoaPods gerektirir).
 - Safari ve Firefox için çalışma zamanı testleri.
 
+## [1.2.2] — 2026-12-01
+
+Kelime değiştirmeden doğru telaffuz. 1.2.1'de eklenen eşanlamlı okunuş
+karşılıkları kaldırıldı; kullanıcı metni artık hiçbir kelimesi
+değiştirilmeden seslendiriliyor.
+
+### Değişti
+
+- `senkronizasyon` → `eşgüdüm` ve `sonuçlanabilecek miydi` →
+  `sonuçlanır mıydı` karşılıkları kaldırıldı. Bu kelimeler orijinal
+  hâliyle seslendiriliyor.
+- `Québec` → `Kebek` yalnızca **yazım → sesletim** eşlemesi olarak kaldı;
+  `é` ve `q` Türkçe alfabede ve model sözlüğünde yok, kelime eşanlamlısıyla
+  değiştirilmiyor.
+
+### Düzeltildi
+
+- 1.2.1'in “kelime yutuldu” değerlendirmesi zayıf Vosk modeline
+  dayanıyordu. `vosk-model-small-tr-0.3` sözlüğünde `senkronizasyon` ve
+  `sonuçlanabilecek` yok; ASR bu kelimeleri “senkronize aksiyon”,
+  “sonuç bilecek” gibi en yakın kelimelere bölüyordu.
+- 10 ms'lik enerji çözümlemesinde bu kelimelerin içinde ≥30 ms sessizlik
+  yok; yani ses gerçekten tek kelime olarak üretiliyor.
+- `faster-whisper` medium (Türkçe, int8) tam cümle bağlamında
+  “... psikoloji ve **senkronizasyon** üzerine ...” ve “... mükemmel
+  **sonuçlanabilecek** miydi?” yazıyor.
+
+### Doğrulama
+
+- Stres metni üç parçada seslendirildi (165 / 109 / 174 karakter); Whisper
+  medium çıktısı iki kelimeyi de doğru duyuyor.
+- `flutter analyze`: 0 sorun; `flutter test`: 170 test geçiyor.
+- Service worker önbelleği: `sesli-cache-v16`.
+
 ## [1.2.1] — 2026-11-28
 
 Uzun ve zor cümlelerde kelime yutulmasını gideren okuma düzeltmeleri.

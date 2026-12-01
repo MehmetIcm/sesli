@@ -37,7 +37,7 @@ Seslendirme, uygulamayla birlikte gelen ONNX modeliyle cihaz üzerinde
 | Web release derlemesi | Başarılı (`build/web`, ~219 MB) |
 | GitHub deposu | Herkese açık: https://github.com/MehmetIcm/sesli |
 | GitHub Pages yayını | Yayında ve doğrulandı: https://mehmeticm.github.io/sesli/ |
-| Sürüm | v1.2.1 (GitHub Release + etiket) |
+| Sürüm | v1.2.2 (GitHub Release + etiket) |
 | Chrome'da gerçek seslendirme | Doğrulandı (Elif, Emre ve Teknik örnek metni; 17,6 sn'de 20,9 sn ses) |
 | Oynatma biçimi | Doğrulandı (`data:audio/wav`, 48 kHz, mono, 16-bit, 20,9 sn) |
 | Oynat / duraklat / devam / sarma | Doğrulandı (tarayıcıda gerçek tıklamalarla) |
@@ -142,7 +142,7 @@ hdiutil create \
   -volname "Sesli" \
   -srcfolder build/macos/Build/Products/Release/Sesli.app \
   -ov -format UDZO \
-  Sesli-1.2.1.dmg
+  Sesli-1.2.2.dmg
 ```
 
 Dağıtım için uygulamanın imzalanması ve noterden geçirilmesi gerekir
